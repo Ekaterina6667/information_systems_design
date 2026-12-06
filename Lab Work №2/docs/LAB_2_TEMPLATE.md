@@ -40,7 +40,8 @@
 
 ### Диаграмма
 
-![System Context](./docs/c4/01-context.png)
+<img width="1258" height="902" alt="image" src="https://github.com/user-attachments/assets/ee0529e6-12ae-4144-9cab-5105c6bf39b8" />
+
 
 ### Описание элементов
 
@@ -71,7 +72,8 @@
 
 ### Диаграмма
 
-![Containers](./docs/c4/02-containers.png)
+<img width="1915" height="819" alt="image" src="https://github.com/user-attachments/assets/9171a58b-30cb-4456-92f0-1bb3f0259eeb" />
+
 
 ### Описание контейнеров
 
@@ -100,7 +102,8 @@
 
 ### Диаграмма
 
-![Components User Service](./docs/c4/03-components-user-service.png)
+<img width="1396" height="910" alt="image" src="https://github.com/user-attachments/assets/4b2dc22d-6063-4421-b543-350c08832812" />
+
 
 ### Описание компонентов
 
@@ -121,7 +124,8 @@
 
 ### Диаграмма
 
-![Components Analysis Service](./docs/c4/04-components-analysis-service.png)
+<img width="1761" height="909" alt="image" src="https://github.com/user-attachments/assets/0aa38673-eba1-4d18-a622-d4f6fe87625d" />
+
 
 ### Описание компонентов
 
