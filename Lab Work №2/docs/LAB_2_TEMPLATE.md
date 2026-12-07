@@ -40,7 +40,8 @@
 
 ### Диаграмма
 
-<img width="1258" height="902" alt="image" src="https://github.com/user-attachments/assets/ee0529e6-12ae-4144-9cab-5105c6bf39b8" />
+<img width="1948" height="1406" alt="image" src="https://github.com/user-attachments/assets/cb5645c6-6b10-41fc-b8eb-d3067ae375e6" />
+
 
 
 ### Описание элементов
