@@ -163,7 +163,42 @@
 
 **Где:** `internal/service/assessment.go`.
 
-```typescript
+```func (s *AssessmentService) CreateAssessment(
+    ctx context.Context,
+    request domain.AssessmentRequest,
+) (*domain.Assessment, error) {
+
+    evaluator, err := s.userService.GetEmployee(ctx, request.EvaluatorID)
+    if err != nil {
+        return nil, err
+    }
+
+    evaluated, err := s.userService.GetEmployee(ctx, request.EvaluatedEmployeeID)
+    if err != nil {
+        return nil, err
+    }
+
+    if err := domain.ValidateGrade(evaluator.Grade, evaluated.Grade); err != nil {
+        return nil, err
+    }
+
+    model, err := s.repository.GetModel(ctx, request.CompetencyModelID)
+    if err != nil {
+        return nil, err
+    }
+
+    transcript, err := s.dionService.GetTranscript(ctx, request.MeetingURL)
+    if err != nil {
+        return nil, err
+    }
+
+    result, err := s.aiService.Analyze(ctx, transcript, model)
+    if err != nil {
+        return nil, err
+    }
+
+    return s.repository.CreateAssessment(ctx, request, result)
+}
 ```
 
 **Что даёт:**  логика оценки компетенций сосредоточена в одном сервисе, который последовательно выполняет основные операции: получение расшифровки встречи, загрузку модели компетенций, передачу данных на анализ и сохранение результатов. Это позволяет избежать избыточного разделения простого бизнес-процесса на большое количество небольших классов.
