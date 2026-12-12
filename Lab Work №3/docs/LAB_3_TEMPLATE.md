@@ -348,7 +348,8 @@ type AssessmentRepository interface {
 
 **Где:** `internal/service/assessment.go`.
 
-```type AssessmentService struct {
+```
+type AssessmentService struct {
     userService UserService
     dionService DionService
     aiService   AIService
