@@ -50,7 +50,6 @@
 ## 2. Диаграмма компонентов
 
 <img width="2500" height="1351" alt="image" src="https://github.com/user-attachments/assets/a782c268-f104-4651-a489-59c6ed9f4b9f" />
-<img width="1925" height="1291" alt="image" src="https://github.com/user-attachments/assets/7ce53e6b-dad1-4773-80d0-22a6c71e4e90" />
 
 
 | № | Компонент | Роль | Функциональное требование | Файл с кодом |
