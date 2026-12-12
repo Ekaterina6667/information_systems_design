@@ -53,21 +53,21 @@
 
 | **№** | **Компонент**                          | **Роль**           | **Функциональное требование** | **Файл с кодом** |
 | ----- | -------------------------------------- | ------------------ | ----------------------------- | --------------- |
-| [1]   | Assessment Controller                  | Контроллер         | FR-01–FR-08, FR-18–FR-21      | `src/main/java/ru/competency/analysis/controller/AssessmentController.java` |
-| [2]   | Модуль оценки компетенций              | Служба             | FR-01–FR-08, FR-18–FR-21, FR-42, FR-46 | `src/main/java/ru/competency/analysis/service/AssessmentService.java` |
-| [3]   | Правила оценки компетенций             | Предметная область | FR-01–FR-08, FR-18–FR-21      | `src/main/java/ru/competency/analysis/domain/CompetencyAssessment.java` |
-| [4]   | Хранилище результатов оценки           | Хранилище          | —                             | `src/main/java/ru/competency/analysis/repository/AssessmentRepository.java` |
-| [5]   | Сущность результата оценки             | Сущность данных    | —                             | `src/main/java/ru/competency/analysis/entity/AssessmentEntity.java` |
-| [6]   | Интеграция с DION                      | Интеграция         | FR-01–FR-08                    | `src/main/java/ru/competency/analysis/integration/DionClient.java` |
-| [7]   | Интеграция с нейронной сетью           | Интеграция         | FR-01–FR-08, FR-18–FR-21      | `src/main/java/ru/competency/analysis/integration/AiClient.java` |
-| [8]   | Analytics Controller                   | Контроллер         | FR-09, FR-13–FR-17, FR-22     | `src/main/java/ru/competency/analysis/controller/AnalyticsController.java` |
-| [9]   | Модуль аналитики                       | Служба             | FR-09, FR-13–FR-17, FR-22     | `src/main/java/ru/competency/analysis/service/AnalyticsService.java` |
-| [10]  | Хранилище результатов аналитики        | Хранилище          | —                             | `src/main/java/ru/competency/analysis/repository/AnalyticsRepository.java` |
-| [11]  | Competency Model Controller            | Контроллер         | FR-23–FR-26                    | `src/main/java/ru/competency/analysis/controller/CompetencyModelController.java` |
-| [12]  | Модуль управления моделями компетенций | Служба             | FR-23–FR-26                    | `src/main/java/ru/competency/analysis/service/CompetencyModelService.java` |
-| [13]  | Хранилище моделей компетенций          | Хранилище          | —                             | `src/main/java/ru/competency/analysis/repository/CompetencyModelRepository.java` |
-| [14]  | Сущность модели компетенций            | Сущность данных    | —                             | `src/main/java/ru/competency/analysis/entity/CompetencyModelEntity.java` |
-| [15]  | Интеграция с User Service              | Интеграция         | FR-01–FR-08                    | `src/main/java/ru/competency/analysis/integration/UserServiceClient.java` |
+| [1]   | Assessment Controller                  | Контроллер         | FR-01–FR-08, FR-18–FR-21      | `internal/httpapi/handler.go` |
+| [2]   | Модуль оценки компетенций              | Служба             | FR-01–FR-08, FR-18–FR-21, FR-42, FR-46 | `internal/service/assessment.go` |
+| [3]   | Правила оценки компетенций             | Предметная область | FR-01–FR-08, FR-18–FR-21      | `internal/domain/models.go` |
+| [4]   | Хранилище результатов оценки           | Хранилище          | —                             | `internal/repository/postgres.go` |
+| [5]   | Сущность результата оценки             | Сущность данных    | —                             | `internal/domain/models.go` |
+| [6]   | Интеграция с DION                      | Интеграция         | FR-01–FR-08                    | `internal/integration/mock.go` |
+| [7]   | Интеграция с нейронной сетью           | Интеграция         | FR-01–FR-08, FR-18–FR-21      | `internal/integration/mock.go` |
+| [8]   | Analytics Controller                   | Контроллер         | FR-09, FR-13–FR-17, FR-22     | `internal/httpapi/handler.go` |
+| [9]   | Модуль аналитики                       | Служба             | FR-09, FR-13–FR-17, FR-22     | `internal/service/assessment.go` |
+| [10]  | Хранилище результатов аналитики        | Хранилище          | —                             | `internal/repository/postgres.go` |
+| [11]  | Competency Model Controller            | Контроллер         | FR-23–FR-26                    | `internal/httpapi/handler.go` |
+| [12]  | Модуль управления моделями компетенций | Служба             | FR-23–FR-26                    | `internal/service/assessment.go` |
+| [13]  | Хранилище моделей компетенций          | Хранилище          | —                             | `internal/repository/postgres.go` |
+| [14]  | Сущность модели компетенций            | Сущность данных    | —                             | `internal/domain/models.go` |
+| [15]  | Интеграция с User Service              | Интеграция         | FR-01–FR-08                    | `internal/integration/mock.go` |
 
 ---
 
@@ -161,7 +161,7 @@
 
 ### 5.1 KISS — «делай проще»
 
-**Где:** `<файл>`.
+**Где:** `internal/service/assessment.go`.
 
 ```typescript
 ```
@@ -179,7 +179,7 @@
 
 ### 5.3 DRY — «не повторяйся»
 
-**Где:** `<файл>`.
+**Где:** `internal/integration/mock.go`.
 
 ```typescript
 ```
@@ -198,7 +198,7 @@
 
 ### 5.5 OCP — принцип открытости/закрытости
 
-**Где:** `<файл>`.
+**Где:** `internal/ports/interfaces.go`.
 
 ```typescript
 ```
@@ -207,7 +207,7 @@
 
 ### 5.6 LSP — принцип подстановки Барбары Лисков
 
-**Где:** `<файл>`.
+**Где:** `internal/integration/mock.go`.
 
 ```typescript
 ```
@@ -216,7 +216,7 @@
 
 ### 5.7 ISP — принцип разделения интерфейсов
 
-**Где:** `<файл>`.
+**Где:** `internal/ports/interfaces.go`.
 
 ```typescript
 ```
@@ -225,7 +225,7 @@
 
 ### 5.8 DIP — принцип инверсии зависимостей
 
-**Где:** `<файл>`.
+**Где:** `internal/service/assessment.go`.
 
 ```typescript
 ```
