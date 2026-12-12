@@ -163,7 +163,8 @@
 
 **Где:** `internal/service/assessment.go`.
 
-```func (s *AssessmentService) CreateAssessment(
+```
+func (s *AssessmentService) CreateAssessment(
     ctx context.Context,
     request domain.AssessmentRequest,
 ) (*domain.Assessment, error) {
