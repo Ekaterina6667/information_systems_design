@@ -201,71 +201,176 @@
 }
 ```
 
-**Что даёт:**  логика оценки компетенций сосредоточена в одном сервисе, который последовательно выполняет основные операции: получение расшифровки встречи, загрузку модели компетенций, передачу данных на анализ и сохранение результатов. Это позволяет избежать избыточного разделения простого бизнес-процесса на большое количество небольших классов.
+**Что даёт:**  логика оценки компетенций сосредоточена в одном сервисе, который последовательно выполняет основные операции: получение расшифровки встречи, загрузку модели компетенций, передачу данных на анализ и сохранение результатов. Это позволяет избежать избыточного разделения простого бизнес-процесса на большое количество небольших компонентов.
 
 ### 5.2 YAGNI — «не понадобится — не делай»
 
 **Где:** `<файл либо описание того, что сознательно не реализовано>`.
 
-```typescript
+```func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
+    mux.HandleFunc("POST /api/assessments", h.CreateAssessment)
+    mux.HandleFunc("GET /api/assessments/{id}", h.GetAssessment)
+    mux.HandleFunc("PUT /api/assessments/{id}/approve", h.ApproveIPR)
+
+    mux.HandleFunc("GET /api/competency-models", h.GetModels)
+    mux.HandleFunc("GET /api/analytics/summary", h.GetSummary)
+    mux.HandleFunc("GET /api/analytics/employees/{id}/dynamics", h.GetEmployeeDynamics)
+}
 ```
 
-**Что даёт:**  в рамках реализации предусмотрены только функции, необходимые для выполнения основных сценариев системы: оценка компетенций, формирование протокола встречи и ИПР, управление моделями компетенций и просмотр аналитики. Не реализуются дополнительные возможности, не предусмотренные требованиями, например интеграция с несколькими сторонними системами аналитики или сложная система настройки пользовательских уведомлений. Это позволяет не усложнять архитектуру без необходимости.
+**Что даёт:** в приложении реализованы только HTTP-операции, необходимые для основных сценариев системы: проведение оценки, просмотр результатов, утверждение ИПР, получение моделей компетенций и аналитики. Дополнительные функции, не требующиеся для демонстрации основного процесса, не добавляются. Это позволяет не усложнять архитектуру без необходимости.
 
 ### 5.3 DRY — «не повторяйся»
 
 **Где:** `internal/integration/mock.go`.
 
-```typescript
+```type MockDionService struct{}
+
+func (s *MockDionService) GetTranscript(
+    ctx context.Context,
+    meetingURL string,
+) (string, error) {
+    return "Демонстрационная расшифровка встречи", nil
+}
+
+type MockAIService struct{}
+
+func (s *MockAIService) Analyze(
+    ctx context.Context,
+    transcript string,
+    model domain.CompetencyModel,
+) (*domain.AssessmentResult, error) {
+    return &domain.AssessmentResult{
+        Protocol: "Демонстрационный протокол встречи",
+        IPR:      "Демонстрационный индивидуальный план развития",
+    }, nil
+}
 ```
 
-**Что даёт:** повторяющиеся операции взаимодействия с внешними системами вынесены в отдельные классы интеграции. Например, получение данных о встрече выполняется через DionClient, а обращение к нейронной сети — через AiClient. Благодаря этому логика взаимодействия с внешними системами не дублируется в разных частях приложения.
+**Что даёт:** взаимодействие с внешними системами вынесено в отдельные компоненты, реализующие соответствующие интерфейсы. Например, получение расшифровки встречи выполняется через MockDionService, а анализ текста — через MockAIService. Благодаря этому логика интеграции не дублируется в сервисе оценки компетенций и других частях приложения.
 
 
 ### 5.4 SRP — принцип единственной ответственности
 
-**Где:** `<файлы>`.
+**Где:** `internal/httpapi/handler.go`, `internal/service/assessment.go`, `internal/repository/postgres.go`, `internal/integration/mock.go`.
 
-```typescript
+```// Обработка HTTP-запросов
+func (h *Handler) GetAssessment(w http.ResponseWriter, r *http.Request) {
+    id := r.PathValue("id")
+
+    assessment, err := h.service.GetAssessment(r.Context(), id)
+    if err != nil {
+        http.Error(w, err.Error(), http.StatusInternalServerError)
+        return
+    }
+
+    json.NewEncoder(w).Encode(assessment)
+}
+
+// Получение данных из базы данных
+func (r *PostgresRepository) GetAssessment(
+    ctx context.Context,
+    id string,
+) (*domain.Assessment, error) {
+    // Выполнение SQL-запроса и получение результата
+}
 ```
 
-**Что даёт:** каждый класс отвечает за отдельную задачу. Контроллер принимает HTTP-запросы и возвращает ответы, сервис реализует бизнес-логику оценки компетенций, классы интеграции обеспечивают взаимодействие с внешними системами, а репозиторий отвечает за доступ к данным. Такое разделение упрощает сопровождение и тестирование приложения.
-
+**Что даёт:** каждый компонент отвечает за отдельную задачу. Контроллер принимает HTTP-запросы и возвращает ответы, сервис реализует бизнес-логику оценки компетенций, интеграционные компоненты обеспечивают взаимодействие с внешними системами, а репозиторий отвечает за доступ к данным. Такое разделение упрощает сопровождение и тестирование приложения.
 ### 5.5 OCP — принцип открытости/закрытости
 
 **Где:** `internal/ports/interfaces.go`.
 
-```typescript
+```type AIService interface {
+    Analyze(
+        ctx context.Context,
+        transcript string,
+        model domain.CompetencyModel,
+    ) (*domain.AssessmentResult, error)
+}
 ```
 
-**Что даёт:** взаимодействие с нейронной сетью вынесено в отдельный класс. При необходимости заменить используемую модель искусственного интеллекта или изменить способ обращения к ней можно доработать реализацию интеграции, не изменяя основную бизнес-логику оценки компетенций в AssessmentService.
+**Что даёт:** взаимодействие с нейронной сетью вынесено в отдельный интерфейс. При необходимости заменить используемую модель искусственного интеллекта или изменить способ обращения к ней можно добавить новую реализацию AIService, не изменяя основную бизнес-логику оценки компетенций в AssessmentService.
 
 ### 5.6 LSP — принцип подстановки Барбары Лисков
 
 **Где:** `internal/integration/mock.go`.
 
-```typescript
+```type MockAIService struct{}
+
+func (s *MockAIService) Analyze(
+    ctx context.Context,
+    transcript string,
+    model domain.CompetencyModel,
+) (*domain.AssessmentResult, error) {
+    return &domain.AssessmentResult{
+        Protocol: "Протокол встречи",
+        IPR:      "Индивидуальный план развития",
+    }, nil
+}
 ```
 
-**Что даёт:** при использовании общего интерфейса для взаимодействия с нейронной сетью разные реализации могут заменять друг друга без изменения логики сервиса оценки. Например, реальную интеграцию с нейронной сетью можно заменить тестовой реализацией, сохранив ожидаемое поведение методов интерфейса.
+**Что даёт:** взаимодействие с нейронной сетью вынесено в отдельный интерфейс. При необходимости заменить используемую модель искусственного интеллекта или изменить способ обращения к ней можно добавить новую реализацию AIService, не изменяя основную бизнес-логику оценки компетенций в AssessmentService.
 
 ### 5.7 ISP — принцип разделения интерфейсов
 
 **Где:** `internal/ports/interfaces.go`.
 
-```typescript
+```type UserService interface {
+    GetEmployee(ctx context.Context, id string) (*domain.Employee, error)
+}
+
+type DionService interface {
+    GetTranscript(ctx context.Context, meetingURL string) (string, error)
+}
+
+type AIService interface {
+    Analyze(
+        ctx context.Context,
+        transcript string,
+        model domain.CompetencyModel,
+    ) (*domain.AssessmentResult, error)
+}
+
+type AssessmentRepository interface {
+    GetModel(ctx context.Context, id string) (*domain.CompetencyModel, error)
+    CreateAssessment(
+        ctx context.Context,
+        request domain.AssessmentRequest,
+        result *domain.AssessmentResult,
+    ) (*domain.Assessment, error)
+}
 ```
 
-**Что даёт:** функции системы разделены по отдельным контроллерам и сервисам: оценка компетенций, аналитика и управление моделями компетенций. Благодаря этому каждый компонент использует только те операции, которые необходимы для выполнения его задач, без зависимости от неиспользуемых методов других компонентов.
+**Что даёт:** взаимодействие с пользователями, сервисом DION, нейронной сетью и базой данных разделено на отдельные интерфейсы. Каждый компонент зависит только от необходимых ему операций, а не от единого большого интерфейса со всеми методами приложения.
 
 ### 5.8 DIP — принцип инверсии зависимостей
 
 **Где:** `internal/service/assessment.go`.
 
-```typescript
+```type AssessmentService struct {
+    userService UserService
+    dionService DionService
+    aiService   AIService
+    repository  AssessmentRepository
+}
+
+func NewAssessmentService(
+    userService UserService,
+    dionService DionService,
+    aiService AIService,
+    repository AssessmentRepository,
+) *AssessmentService {
+    return &AssessmentService{
+        userService: userService,
+        dionService: dionService,
+        aiService:   aiService,
+        repository:  repository,
+    }
+}
 ```
 
-**Что даёт:** бизнес-логика оценки компетенций отделена от деталей хранения данных и взаимодействия с внешними системами. При использовании интерфейсов и внедрения зависимостей Spring сервис получает необходимые компоненты через конструктор, а не создаёт их самостоятельно. Это упрощает замену реализаций и написание модульных тестов.
+**Что даёт:** бизнес-логика оценки компетенций зависит от интерфейсов, а не от конкретных реализаций хранения данных и взаимодействия с внешними системами. Необходимые зависимости передаются сервису через конструктор. Это позволяет заменять реализации без изменения основной логики приложения и упрощает написание модульных тестов.
 
 ---
 
