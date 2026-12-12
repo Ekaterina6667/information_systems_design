@@ -207,7 +207,8 @@
 
 **Где:** `<файл либо описание того, что сознательно не реализовано>`.
 
-```func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
+```
+func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
     mux.HandleFunc("POST /api/assessments", h.CreateAssessment)
     mux.HandleFunc("GET /api/assessments/{id}", h.GetAssessment)
     mux.HandleFunc("PUT /api/assessments/{id}/approve", h.ApproveIPR)
@@ -224,7 +225,8 @@
 
 **Где:** `internal/integration/mock.go`.
 
-```type MockDionService struct{}
+```
+type MockDionService struct{}
 
 func (s *MockDionService) GetTranscript(
     ctx context.Context,
@@ -281,7 +283,8 @@ func (r *PostgresRepository) GetAssessment(
 
 **Где:** `internal/ports/interfaces.go`.
 
-```type AIService interface {
+```
+type AIService interface {
     Analyze(
         ctx context.Context,
         transcript string,
@@ -296,7 +299,8 @@ func (r *PostgresRepository) GetAssessment(
 
 **Где:** `internal/integration/mock.go`.
 
-```type MockAIService struct{}
+```
+type MockAIService struct{}
 
 func (s *MockAIService) Analyze(
     ctx context.Context,
@@ -316,7 +320,8 @@ func (s *MockAIService) Analyze(
 
 **Где:** `internal/ports/interfaces.go`.
 
-```type UserService interface {
+```
+type UserService interface {
     GetEmployee(ctx context.Context, id string) (*domain.Employee, error)
 }
 
