@@ -40,7 +40,8 @@
 
 <Вводное предложение: какая диаграмма из работы №2, что именно выделено.>
 
-![Диаграмма контейнеров](./docs/c4/02-containers.png)
+<img width="3108" height="1303" alt="image" src="https://github.com/user-attachments/assets/0aca3027-0dd1-4d07-9295-e6fbd9cc3308" />
+
 
 <Обозначить детализируемый контейнер.>
 
@@ -48,7 +49,9 @@
 
 ## 2. Диаграмма компонентов
 
-![Диаграмма компонентов](./docs/c4/03-components.png)
+<img width="2500" height="1351" alt="image" src="https://github.com/user-attachments/assets/a782c268-f104-4651-a489-59c6ed9f4b9f" />
+<img width="1925" height="1291" alt="image" src="https://github.com/user-attachments/assets/7ce53e6b-dad1-4773-80d0-22a6c71e4e90" />
+
 
 | № | Компонент | Роль | Функциональное требование | Файл с кодом |
 |---|---|---|---|---|
@@ -63,7 +66,8 @@
 
 <Вводное предложение: какой вариант использования, что показано.>
 
-![Диаграмма последовательности](./docs/sequence.png)
+<img width="4096" height="3865" alt="image" src="https://github.com/user-attachments/assets/79a29537-88c1-403b-9831-53cc90d74cfc" />
+
 
 **Пояснения к сценарию:**
 
