@@ -171,125 +171,124 @@
 
 ### 5.1 KISS — «делай проще»
 
-**Где:** `internal/service/assessment.go`.
+**Где:** `service/AssessmentService.java`.
 
 ```
-func (s *AssessmentService) CreateAssessment(
-    ctx context.Context,
-    request domain.AssessmentRequest,
-) (*domain.Assessment, error) {
+public class AssessmentService {
 
-    evaluator, err := s.userService.GetEmployee(ctx, request.EvaluatorID)
-    if err != nil {
-        return nil, err
+    private final UserService userService;
+    private final DionService dionService;
+    private final AIService aiService;
+    private final AssessmentRepository repository;
+
+    public AssessmentService(
+            UserService userService,
+            DionService dionService,
+            AIService aiService,
+            AssessmentRepository repository) {
+
+        this.userService = userService;
+        this.dionService = dionService;
+        this.aiService = aiService;
+        this.repository = repository;
     }
 
-    evaluated, err := s.userService.GetEmployee(ctx, request.EvaluatedEmployeeID)
-    if err != nil {
-        return nil, err
-    }
+    public Assessment createAssessment(AssessmentRequest request) {
 
-    if err := domain.ValidateGrade(evaluator.Grade, evaluated.Grade); err != nil {
-        return nil, err
-    }
+        Employee evaluator =
+                userService.getEmployee(request.getEvaluatorId());
 
-    model, err := s.repository.GetModel(ctx, request.CompetencyModelID)
-    if err != nil {
-        return nil, err
-    }
+        Employee evaluated =
+                userService.getEmployee(request.getEvaluatedEmployeeId());
 
-    transcript, err := s.dionService.GetTranscript(ctx, request.MeetingURL)
-    if err != nil {
-        return nil, err
-    }
+        if (evaluator.getGrade() <= evaluated.getGrade()) {
+            throw new IllegalArgumentException(
+                    "Оценщик должен иметь более высокий грейд");
+        }
 
-    result, err := s.aiService.Analyze(ctx, transcript, model)
-    if err != nil {
-        return nil, err
-    }
+        CompetencyModel model =
+                repository.getModel(request.getCompetencyModelId());
 
-    return s.repository.CreateAssessment(ctx, request, result)
+        String transcript =
+                dionService.getTranscript(request.getMeetingUrl());
+
+        AssessmentResult result =
+                aiService.analyze(transcript, model);
+
+        return repository.createAssessment(request, result);
+    }
 }
 ```
 
-**Что даёт:**  логика оценки компетенций сосредоточена в одном сервисе, который последовательно выполняет основные операции: получение расшифровки встречи, загрузку модели компетенций, передачу данных на анализ и сохранение результатов. Это позволяет избежать избыточного разделения простого бизнес-процесса на большое количество небольших компонентов.
+**Что даёт:**  логика оценки компетенций сосредоточена в одном сервисе, который последовательно выполняет основные операции: проверку сотрудников, получение модели компетенций, загрузку расшифровки встречи, анализ данных и сохранение результатов. Код не перегружен дополнительными классами и сложными конструкциями, не требующимися для выполнения данного сценария.
 
 ### 5.2 YAGNI — «не понадобится — не делай»
 
-**Где:** `<файл либо описание того, что сознательно не реализовано>`.
+**Где:** `controller/AssessmentController.java`.
 
 ```
-func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
-    mux.HandleFunc("POST /api/assessments", h.CreateAssessment)
-    mux.HandleFunc("GET /api/assessments/{id}", h.GetAssessment)
-    mux.HandleFunc("PUT /api/assessments/{id}/approve", h.ApproveIPR)
+public class AssessmentController {
 
-    mux.HandleFunc("GET /api/competency-models", h.GetModels)
-    mux.HandleFunc("GET /api/analytics/summary", h.GetSummary)
-    mux.HandleFunc("GET /api/analytics/employees/{id}/dynamics", h.GetEmployeeDynamics)
+    private final AssessmentService service;
+    public AssessmentController(AssessmentService service) {
+        this.service = service;
+    }
+    // Создание оценки компетенций
+    public Assessment createAssessment(AssessmentRequest request) {
+        return service.createAssessment(request);
+    }
+    // Получение результатов оценки
+    public Assessment getAssessment(String id) {
+        return service.getAssessment(id);
+    }
+    // Утверждение индивидуального плана развития
+    public void approveIPR(String id) {
+        service.approveIPR(id);
+    }
 }
 ```
 
-**Что даёт:** в приложении реализованы только HTTP-операции, необходимые для основных сценариев системы: проведение оценки, просмотр результатов, утверждение ИПР, получение моделей компетенций и аналитики. Дополнительные функции, не требующиеся для демонстрации основного процесса, не добавляются. Это позволяет не усложнять архитектуру без необходимости.
+**Что даёт:** в контроллере реализованы только операции, необходимые для основных сценариев работы системы: создание оценки, получение результатов и утверждение индивидуального плана развития. Дополнительные методы и функции, которые не требуются для реализации текущих задач, не добавляются. Это позволяет избежать преждевременного усложнения приложения и сохранить простоту его архитектуры.
 
 ### 5.3 DRY — «не повторяйся»
 
-**Где:** `internal/integration/mock.go`.
+**Где:** `service/GradeValidator.java`.
 
 ```
-type MockDionService struct{}
+public class GradeValidator {
 
-func (s *MockDionService) GetTranscript(
-    ctx context.Context,
-    meetingURL string,
-) (string, error) {
-    return "Демонстрационная расшифровка встречи", nil
-}
+    public static void validateGrade(
+            Employee evaluator,
+            Employee evaluated) {
 
-type MockAIService struct{}
-
-func (s *MockAIService) Analyze(
-    ctx context.Context,
-    transcript string,
-    model domain.CompetencyModel,
-) (*domain.AssessmentResult, error) {
-    return &domain.AssessmentResult{
-        Protocol: "Демонстрационный протокол встречи",
-        IPR:      "Демонстрационный индивидуальный план развития",
-    }, nil
+        if (evaluator.getGrade() <= evaluated.getGrade()) {
+            throw new IllegalArgumentException(
+                    "Оценщик должен иметь более высокий грейд");
+        }
+    }
 }
 ```
 
-**Что даёт:** взаимодействие с внешними системами вынесено в отдельные компоненты, реализующие соответствующие интерфейсы. Например, получение расшифровки встречи выполняется через MockDionService, а анализ текста — через MockAIService. Благодаря этому логика интеграции не дублируется в сервисе оценки компетенций и других частях приложения.
+**Что даёт:** Проверка грейдов. Если такая проверка понадобится в нескольких сценариях, её не нужно каждый раз писать заново.
 
 
 ### 5.4 SRP — принцип единственной ответственности
 
-**Где:** `internal/httpapi/handler.go`, `internal/service/assessment.go`, `internal/repository/postgres.go`, `internal/integration/mock.go`.
+**Где:** `repository/PostgresAssessmentRepository.java`.
 
-```// Обработка HTTP-запросов
-func (h *Handler) GetAssessment(w http.ResponseWriter, r *http.Request) {
-    id := r.PathValue("id")
+```
+public class PostgresAssessmentRepository implements AssessmentRepository {
 
-    assessment, err := h.service.GetAssessment(r.Context(), id)
-    if err != nil {
-        http.Error(w, err.Error(), http.StatusInternalServerError)
-        return
+    @Override
+    public Assessment getAssessment(String id) {
+        // Получение оценки из базы данных
+        return database.findAssessmentById(id);
     }
-
-    json.NewEncoder(w).Encode(assessment)
-}
-
-// Получение данных из базы данных
-func (r *PostgresRepository) GetAssessment(
-    ctx context.Context,
-    id string,
-) (*domain.Assessment, error) {
-    // Выполнение SQL-запроса и получение результата
 }
 ```
 
-**Что даёт:** каждый компонент отвечает за отдельную задачу. Контроллер принимает HTTP-запросы и возвращает ответы, сервис реализует бизнес-логику оценки компетенций, интеграционные компоненты обеспечивают взаимодействие с внешними системами, а репозиторий отвечает за доступ к данным. Такое разделение упрощает сопровождение и тестирование приложения.
+**Что даёт:** класс отвечает исключительно за получение данных об оценке из базы данных. Бизнес-логика и обработка HTTP-запросов находятся в других компонентах приложения.
+
 ### 5.5 OCP — принцип открытости/закрытости
 
 **Где:** `internal/ports/interfaces.go`.
