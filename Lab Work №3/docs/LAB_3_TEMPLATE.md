@@ -86,7 +86,8 @@
 
 ## 4. Модель базы данных
 
-<img width="2271" height="983" alt="image" src="https://github.com/user-attachments/assets/562a7d7b-42d8-4b6c-8c8e-0a994bb3d2f0" />
+<img width="2910" height="1330" alt="image" src="https://github.com/user-attachments/assets/c2de1a09-2d7e-4eb7-838f-14efd3a7cf1a" />
+
 
 База данных сервиса анализа предназначена для хранения моделей компетенций, входящих в них компетенций и поведенческих индикаторов, а также результатов оценки сотрудников и информации о проведённых встречах.
 
