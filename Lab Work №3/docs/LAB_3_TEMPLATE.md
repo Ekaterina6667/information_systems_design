@@ -7,8 +7,8 @@
 | **Учащийся** | Чернышова Екатерина Николаевна |
 | **Группа** | РИС23-2 |
 | **Вариант** | Система оценки компетенций по видеозаписям встреч |
-| **Ссылка на работу №1** | [<ссылка>](https://github.com/Ekaterina6667/information_systems_design) |
-| **Ссылка на работу №2** | [<ссылка>](https://github.com/Ekaterina6667/information_systems_design) |
+| **Ссылка на работу №1** | https://github.com/Ekaterina6667/information_systems_design.git |
+| **Ссылка на работу №2** | https://github.com/Ekaterina6667/information_systems_design.git |
 | **Хранилище** | <ссылка> |
 | **Выбранный вариант использования** | «Проведение оценки компетенций сотрудника по расшифровке встречи» |
 
