@@ -291,16 +291,16 @@ public Assessment save(Assessment assessment) {
 **Где:** `integration/AIClient.java`.
 
 ```
-public interface AIClient {
+public interface AIClient { // Интерфейс для взаимодействия с нейронной сетью
 
-    AssessmentResult analyze(
+    AssessmentResult analyze( // Анализ расшифровки встречи по модели компетенций
             String transcript,
             CompetencyModel competencyModel
     );
 }
 ```
 
-**Что даёт:** взаимодействие с нейронной сетью описано через отдельный интерфейс AIClient. Сейчас используется тестовая реализация MockAIClient, но в дальнейшем можно добавить реализацию для обращения к настоящей нейронной сети. При этом основную бизнес-логику AssessmentService изменять не потребуется.
+**Что даёт:** взаимодействие с нейронной сетью описано через отдельный интерфейс AIClient. Сейчас используется тестовая реализация MockAIClient, но в дальнейшем можно добавить новую реализацию для обращения к настоящей нейронной сети. При этом основную бизнес-логику AssessmentService изменять не потребуется.
 
 ### 5.6 LSP — принцип подстановки Барбары Лисков
 
@@ -308,14 +308,14 @@ public interface AIClient {
 
 ```
 @Component
-public class MockAIClient implements AIClient {
+public class MockAIClient implements AIClient { // Тестовая реализация клиента нейронной сети
 
     @Override
     public AssessmentResult analyze(
             String transcript,
             CompetencyModel competencyModel
     ) {
-        return new AssessmentResult(
+        return new AssessmentResult( // Возвращение заранее подготовленного результата анализа
                 "Протокол встречи",
                 List.of("Анализирует требования", "Взаимодействует с командой"),
                 List.of("Необходимо развивать коммуникацию"),
@@ -326,24 +326,24 @@ public class MockAIClient implements AIClient {
 }
 ```
 
-**Что даёт:** MockAIClient реализует контракт интерфейса AIClient и может использоваться вместо любой другой реализации этого интерфейса. В дальнейшем тестовую реализацию можно заменить компонентом, который обращается к реальной нейронной сети. При этом вызывающий код продолжит использовать тот же метод analyze().
+**Что даёт:** тестовая реализация MockAIClient может быть заменена реализацией для работы с настоящей нейронной сетью без изменения остального кода приложения. Обе реализации выполняют одну и ту же операцию — анализ расшифровки встречи и возвращают результат в одинаковом формате. Благодаря этому сервис оценки компетенций продолжает работать независимо от того, какая реализация используется..
 
 ### 5.7 ISP — принцип разделения интерфейсов
 
 **Где:** `integration/UserServiceClient.java`, `integration/DionClient.java`, `integration/AIClient.java`.
 
 ```
-public interface UserServiceClient {
-    Employee getEmployeeById(Long id);
-    Employee getEmployeeByEmail(String email);
+public interface UserServiceClient { // Интерфейс для получения информации о сотрудниках
+    Employee getEmployeeById(Long id); // Получение сотрудника по идентификатору
+    Employee getEmployeeByEmail(String email); // Получение сотрудника по электронной почте
 }
 
-public interface DionClient {
-    String getTranscript(String meetingUrl);
+public interface DionClient { // Интерфейс для получения расшифровки встречи
+    String getTranscript(String meetingUrl);  // Загрузка расшифровки встречи по ссылке
 }
 
-public interface AIClient {
-    AssessmentResult analyze(
+public interface AIClient { // Интерфейс для анализа расшифровки с помощью нейронной сети
+    AssessmentResult analyze(   // Анализ текста встречи по выбранной модели компетенций
             String transcript,
             CompetencyModel competencyModel
     );
@@ -357,14 +357,14 @@ public interface AIClient {
 **Где:** `service/AssessmentService.java`.
 
 ```
-public AssessmentService(
-        UserServiceClient userServiceClient,
-        DionClient dionClient,
-        AIClient aiClient,
-        AssessmentRepository assessmentRepository,
-        GradeValidator gradeValidator
+public AssessmentService( // Конструктор сервиса оценки компетенций
+        UserServiceClient userServiceClient, // Интерфейс для получения данных о сотрудниках
+        DionClient dionClient,  // Интерфейс для получения расшифровки встречи
+        AIClient aiClient,  // Интерфейс для взаимодействия с нейронной сетью
+        AssessmentRepository assessmentRepository,  // Интерфейс для работы с хранилищем оценок
+        GradeValidator gradeValidator  // Компонент для проверки грейдов сотрудников
 ) {
-    this.userServiceClient = userServiceClient;
+    this.userServiceClient = userServiceClient;  // Передача зависимостей сервису
     this.dionClient = dionClient;
     this.aiClient = aiClient;
     this.assessmentRepository = assessmentRepository;
@@ -372,7 +372,7 @@ public AssessmentService(
 }
 ```
 
-**Что даёт:** бизнес-логика оценки компетенций зависит от абстракций — интерфейсов интеграций и хранилища, а не от конкретных реализаций. Зависимости передаются через конструктор, а Spring выполняет их внедрение. Это позволяет заменять моковые компоненты реальными реализациями без изменения основного алгоритма оценки и упрощает тестирование.
+**Что даёт:** AssessmentService получает зависимости через конструктор и работает с ними через интерфейсы, а не создаёт конкретные классы самостоятельно. Поэтому бизнес-логика не привязана к определённым реализациям: например, MockAIClient можно заменить на реализацию для настоящей нейронной сети, не изменяя код сервиса.
 
 ---
 
