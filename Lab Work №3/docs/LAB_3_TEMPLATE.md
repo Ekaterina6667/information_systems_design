@@ -263,13 +263,13 @@ public void validate(Employee evaluator, Employee evaluated) {
 ```
 @Override
 public Assessment save(Assessment assessment) {
-    Long id = assessment.id();
+    Long id = assessment.id(); // Получение идентификатора оценки
 
     if (id == null) {
-        id = idGenerator.getAndIncrement();
+        id = idGenerator.getAndIncrement(); // Генерация нового идентификатора, если он отсутствует
     }
 
-    Assessment saved = new Assessment(
+    Assessment saved = new Assessment( // Создание объекта с присвоенным идентификатором
             id,
             assessment.evaluator(),
             assessment.evaluated(),
@@ -279,7 +279,7 @@ public Assessment save(Assessment assessment) {
             assessment.status()
     );
 
-    assessments.put(id, saved);
+    assessments.put(id, saved); // Сохранение оценки в хранилище
     return saved;
 }
 ```
