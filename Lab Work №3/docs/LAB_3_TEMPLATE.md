@@ -57,7 +57,7 @@
 | [2]   | Модуль оценки компетенций              | Служба             | FR-01–FR-08, FR-18–FR-21, FR-42, FR-46 | `service/AssessmentService.java` |
 | [3]   | Правила оценки компетенций             | Предметная область | FR-01–FR-08, FR-18–FR-21      | `validation/GradeValidator.java` |
 | [4]   | Хранилище результатов оценки           | Хранилище          | —                             | `repository/AssessmentRepository.java`, `repository/InMemoryAssessmentRepository.java` |
-| [5]   | Сущность результата оценки             | Сущность данных    | —                             | `omain/AssessmentResult.java' |
+| [5]   | Сущность результата оценки             | Сущность данных    | —                             | `domain/AssessmentResult.java` |
 | [6]   | Интеграция с DION                      | Интеграция         | FR-01–FR-08                    | `integration/DionClient.java`, `integration/MockDionClient.java` |
 | [7]   | Интеграция с нейронной сетью           | Интеграция         | FR-01–FR-08, FR-18–FR-21      | `integration/AIClient.java`, `integration/MockAIClient.java` |
 | [8]   | Analytics Controller                   | Контроллер         | FR-09, FR-13–FR-17, FR-22     | `controller/AnalyticsController.java` |
