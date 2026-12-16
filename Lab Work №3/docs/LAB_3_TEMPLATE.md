@@ -211,7 +211,7 @@ public Assessment createAssessment(
 **Где:** `controller/AssessmentController.java`.
 
 ```
-@PostMapping
+@PostMapping  // Создание оценки компетенций
 public Assessment createAssessment(
         @RequestBody CreateAssessmentRequest request
 ) {
@@ -224,11 +224,12 @@ public Assessment createAssessment(
     );
 }
 
-@GetMapping
+@GetMapping // Получение списка оценок
 public List<Assessment> getAllAssessments() {
     return assessmentService.getAllAssessments();
 }
 
+// Утверждение результатов оценки
 @PostMapping("/{id}/approve")
 public Assessment approveAssessment(@PathVariable Long id) {
     return assessmentService.approveAssessment(id);
