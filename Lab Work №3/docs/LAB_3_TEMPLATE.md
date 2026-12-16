@@ -53,21 +53,21 @@
 
 | **№** | **Компонент**                          | **Роль**           | **Функциональное требование** | **Файл с кодом** |
 | ----- | -------------------------------------- | ------------------ | ----------------------------- | --------------- |
-| [1]   | Assessment Controller                  | Контроллер         | FR-01–FR-08, FR-18–FR-21      | `internal/httpapi/handler.go` |
-| [2]   | Модуль оценки компетенций              | Служба             | FR-01–FR-08, FR-18–FR-21, FR-42, FR-46 | `internal/service/assessment.go` |
-| [3]   | Правила оценки компетенций             | Предметная область | FR-01–FR-08, FR-18–FR-21      | `internal/domain/models.go` |
-| [4]   | Хранилище результатов оценки           | Хранилище          | —                             | `internal/repository/postgres.go` |
-| [5]   | Сущность результата оценки             | Сущность данных    | —                             | `internal/domain/models.go` |
-| [6]   | Интеграция с DION                      | Интеграция         | FR-01–FR-08                    | `internal/integration/mock.go` |
-| [7]   | Интеграция с нейронной сетью           | Интеграция         | FR-01–FR-08, FR-18–FR-21      | `internal/integration/mock.go` |
-| [8]   | Analytics Controller                   | Контроллер         | FR-09, FR-13–FR-17, FR-22     | `internal/httpapi/handler.go` |
-| [9]   | Модуль аналитики                       | Служба             | FR-09, FR-13–FR-17, FR-22     | `internal/service/assessment.go` |
-| [10]  | Хранилище результатов аналитики        | Хранилище          | —                             | `internal/repository/postgres.go` |
-| [11]  | Competency Model Controller            | Контроллер         | FR-23–FR-26                    | `internal/httpapi/handler.go` |
+| [1]   | Assessment Controller                  | Контроллер         | FR-01–FR-08, FR-18–FR-21      | `controller/AssessmentController.java` |
+| [2]   | Модуль оценки компетенций              | Служба             | FR-01–FR-08, FR-18–FR-21, FR-42, FR-46 | `service/AssessmentService.java` |
+| [3]   | Правила оценки компетенций             | Предметная область | FR-01–FR-08, FR-18–FR-21      | `validation/GradeValidator.java` |
+| [4]   | Хранилище результатов оценки           | Хранилище          | —                             | `repository/AssessmentRepository.java`, `repository/InMemoryAssessmentRepository.java` |
+| [5]   | Сущность результата оценки             | Сущность данных    | —                             | `omain/AssessmentResult.java' |
+| [6]   | Интеграция с DION                      | Интеграция         | FR-01–FR-08                    | `integration/DionClient.java`, `integration/MockDionClient.java` |
+| [7]   | Интеграция с нейронной сетью           | Интеграция         | FR-01–FR-08, FR-18–FR-21      | `integration/AIClient.java`, `integration/MockAIClient.java` |
+| [8]   | Analytics Controller                   | Контроллер         | FR-09, FR-13–FR-17, FR-22     | `controller/AnalyticsController.java` |
+| [9]   | Модуль аналитики                       | Служба             | FR-09, FR-13–FR-17, FR-22     | `service/AssessmentService.java` |
+| [10]  | Хранилище результатов аналитики        | Хранилище          | —                             | `repository/AssessmentRepository.java`, `repository/InMemoryAssessmentRepository.java`  |
+| [11]  | Competency Model Controller            | Контроллер         | FR-23–FR-26                    | `controller/CompetencyModelController.java` |
 | [12]  | Модуль управления моделями компетенций | Служба             | FR-23–FR-26                    | `internal/service/assessment.go` |
-| [13]  | Хранилище моделей компетенций          | Хранилище          | —                             | `internal/repository/postgres.go` |
-| [14]  | Сущность модели компетенций            | Сущность данных    | —                             | `internal/domain/models.go` |
-| [15]  | Интеграция с User Service              | Интеграция         | FR-01–FR-08                    | `internal/integration/mock.go` |
+| [13]  | Хранилище моделей компетенций          | Хранилище          | —                             | `Пока не реализовано отдельно: тестовая модель задаётся в service/AssessmentService.java и controller/CompetencyModelController.java` |
+| [14]  | Сущность модели компетенций            | Сущность данных    | —                             | `domain/CompetencyModel.java` |
+| [15]  | Интеграция с User Service              | Интеграция         | FR-01–FR-08                    | `integration/UserServiceClient.java`, `integration/MockUserServiceClient.java` |
 
 ---
 
