@@ -181,18 +181,18 @@ public Assessment createAssessment(
         String transcript,
         String meetingUrl
 ) {
-    Employee evaluator = userServiceClient.getEmployeeById(evaluatorId);
-    Employee evaluated = userServiceClient.getEmployeeByEmail(evaluatedEmail);
+    Employee evaluator = userServiceClient.getEmployeeById(evaluatorId); //Получение данных о сотруднике
+    Employee evaluated = userServiceClient.getEmployeeByEmail(evaluatedEmail); //Получение данных о сотруднике
 
-    gradeValidator.validate(evaluator, evaluated);
+    gradeValidator.validate(evaluator, evaluated); //Проверка возможности оценки
 
-    CompetencyModel model = getCompetencyModel(modelId);
+    CompetencyModel model = getCompetencyModel(modelId); //Загрузка модели компетенций
 
     if (transcript == null || transcript.isBlank()) {
-        transcript = dionClient.getTranscript(meetingUrl);
+        transcript = dionClient.getTranscript(meetingUrl); //Получение расшифровки
     }
 
-    AssessmentResult result = aiClient.analyze(transcript, model);
+    AssessmentResult result = aiClient.analyze(transcript, model); //Анализ встречи
 
     Assessment assessment = new Assessment(
             null, evaluator, evaluated, model,
@@ -200,7 +200,7 @@ public Assessment createAssessment(
             Assessment.Status.PENDING_APPROVAL
     );
 
-    return assessmentRepository.save(assessment);
+    return assessmentRepository.save(assessment); //Сохранение результата
 }
 ```
 
