@@ -174,219 +174,204 @@
 **Где:** `service/AssessmentService.java`.
 
 ```
-public class AssessmentService {
+public Assessment createAssessment(
+        Long evaluatorId,
+        String evaluatedEmail,
+        Long modelId,
+        String transcript,
+        String meetingUrl
+) {
+    Employee evaluator = userServiceClient.getEmployeeById(evaluatorId);
+    Employee evaluated = userServiceClient.getEmployeeByEmail(evaluatedEmail);
 
-    private final UserService userService;
-    private final DionService dionService;
-    private final AIService aiService;
-    private final AssessmentRepository repository;
+    gradeValidator.validate(evaluator, evaluated);
 
-    public AssessmentService(
-            UserService userService,
-            DionService dionService,
-            AIService aiService,
-            AssessmentRepository repository) {
+    CompetencyModel model = getCompetencyModel(modelId);
 
-        this.userService = userService;
-        this.dionService = dionService;
-        this.aiService = aiService;
-        this.repository = repository;
+    if (transcript == null || transcript.isBlank()) {
+        transcript = dionClient.getTranscript(meetingUrl);
     }
 
-    public Assessment createAssessment(AssessmentRequest request) {
+    AssessmentResult result = aiClient.analyze(transcript, model);
 
-        Employee evaluator =
-                userService.getEmployee(request.getEvaluatorId());
+    Assessment assessment = new Assessment(
+            null, evaluator, evaluated, model,
+            LocalDateTime.now(), result,
+            Assessment.Status.PENDING_APPROVAL
+    );
 
-        Employee evaluated =
-                userService.getEmployee(request.getEvaluatedEmployeeId());
-
-        if (evaluator.getGrade() <= evaluated.getGrade()) {
-            throw new IllegalArgumentException(
-                    "Оценщик должен иметь более высокий грейд");
-        }
-
-        CompetencyModel model =
-                repository.getModel(request.getCompetencyModelId());
-
-        String transcript =
-                dionService.getTranscript(request.getMeetingUrl());
-
-        AssessmentResult result =
-                aiService.analyze(transcript, model);
-
-        return repository.createAssessment(request, result);
-    }
+    return assessmentRepository.save(assessment);
 }
 ```
 
-**Что даёт:**  логика оценки компетенций сосредоточена в одном сервисе, который последовательно выполняет основные операции: проверку сотрудников, получение модели компетенций, загрузку расшифровки встречи, анализ данных и сохранение результатов. Код не перегружен дополнительными классами и сложными конструкциями, не требующимися для выполнения данного сценария.
+**Что даёт:**  бизнес-логика оценки компетенций реализована в виде последовательного алгоритма. Сервис получает данные о сотрудниках, проверяет возможность проведения оценки, загружает модель компетенций, получает расшифровку встречи, передаёт её на анализ и сохраняет результат. Простая последовательность действий делает код понятным и облегчает его сопровождение.
 
 ### 5.2 YAGNI — «не понадобится — не делай»
 
 **Где:** `controller/AssessmentController.java`.
 
 ```
-public class AssessmentController {
+@PostMapping
+public Assessment createAssessment(
+        @RequestBody CreateAssessmentRequest request
+) {
+    return assessmentService.createAssessment(
+            request.evaluatorId(),
+            request.evaluatedEmail(),
+            request.modelId(),
+            request.transcript(),
+            request.meetingUrl()
+    );
+}
 
-    private final AssessmentService service;
-    public AssessmentController(AssessmentService service) {
-        this.service = service;
-    }
-    // Создание оценки компетенций
-    public Assessment createAssessment(AssessmentRequest request) {
-        return service.createAssessment(request);
-    }
-    // Получение результатов оценки
-    public Assessment getAssessment(String id) {
-        return service.getAssessment(id);
-    }
-    // Утверждение индивидуального плана развития
-    public void approveIPR(String id) {
-        service.approveIPR(id);
-    }
+@GetMapping
+public List<Assessment> getAllAssessments() {
+    return assessmentService.getAllAssessments();
+}
+
+@PostMapping("/{id}/approve")
+public Assessment approveAssessment(@PathVariable Long id) {
+    return assessmentService.approveAssessment(id);
 }
 ```
 
-**Что даёт:** в контроллере реализованы только операции, необходимые для основных сценариев работы системы: создание оценки, получение результатов и утверждение индивидуального плана развития. Дополнительные методы и функции, которые не требуются для реализации текущих задач, не добавляются. Это позволяет избежать преждевременного усложнения приложения и сохранить простоту его архитектуры.
+**Что даёт:** контроллер содержит только необходимые операции для демонстрационного сценария: создание оценки, получение списка оценок и утверждение результата. Дополнительные API-методы, не требующиеся для текущей реализации, не добавляются. Это позволяет избежать преждевременного усложнения приложения.
 
 ### 5.3 DRY — «не повторяйся»
 
-**Где:** `service/GradeValidator.java`.
+**Где:** `validation/GradeValidator.java.`.
 
 ```
-public class GradeValidator {
-
-    public static void validateGrade(
-            Employee evaluator,
-            Employee evaluated) {
-
-        if (evaluator.getGrade() <= evaluated.getGrade()) {
-            throw new IllegalArgumentException(
-                    "Оценщик должен иметь более высокий грейд");
-        }
+public void validate(Employee evaluator, Employee evaluated) {
+    if (evaluator.grade() <= evaluated.grade()) {
+        throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Оценивать можно только сотрудников с более низким грейдом"
+        );
     }
 }
 ```
 
-**Что даёт:** Проверка грейдов. Если такая проверка понадобится в нескольких сценариях, её не нужно каждый раз писать заново.
+**Что даёт:** правило проверки грейдов вынесено в отдельный компонент и не дублируется в бизнес-логике. Если проверка потребуется в других сценариях, можно повторно использовать GradeValidator, не копируя условие и текст ошибки.
 
 
 ### 5.4 SRP — принцип единственной ответственности
 
-**Где:** `repository/PostgresAssessmentRepository.java`.
+**Где:** `repository/InMemoryAssessmentRepository.java`.
 
 ```
-public class PostgresAssessmentRepository implements AssessmentRepository {
+@Override
+public Assessment save(Assessment assessment) {
+    Long id = assessment.id();
 
-    @Override
-    public Assessment getAssessment(String id) {
-        // Получение оценки из базы данных
-        return database.findAssessmentById(id);
+    if (id == null) {
+        id = idGenerator.getAndIncrement();
     }
+
+    Assessment saved = new Assessment(
+            id,
+            assessment.evaluator(),
+            assessment.evaluated(),
+            assessment.competencyModel(),
+            assessment.meetingDate(),
+            assessment.result(),
+            assessment.status()
+    );
+
+    assessments.put(id, saved);
+    return saved;
 }
 ```
 
-**Что даёт:** класс отвечает исключительно за получение данных об оценке из базы данных. Бизнес-логика и обработка HTTP-запросов находятся в других компонентах приложения.
+**Что даёт:** класс InMemoryAssessmentRepository отвечает исключительно за хранение и получение результатов оценки. Он не выполняет проверку грейдов, не взаимодействует с нейронной сетью и не обрабатывает HTTP-запросы. Разделение ответственности упрощает изменение способа хранения данных.
 
 ### 5.5 OCP — принцип открытости/закрытости
 
-**Где:** `internal/ports/interfaces.go`.
+**Где:** `integration/AIClient.java`.
 
 ```
-type AIService interface {
-    Analyze(
-        ctx context.Context,
-        transcript string,
-        model domain.CompetencyModel,
-    ) (*domain.AssessmentResult, error)
+public interface AIClient {
+
+    AssessmentResult analyze(
+            String transcript,
+            CompetencyModel competencyModel
+    );
 }
 ```
 
-**Что даёт:** взаимодействие с нейронной сетью вынесено в отдельный интерфейс. При необходимости заменить используемую модель искусственного интеллекта или изменить способ обращения к ней можно добавить новую реализацию AIService, не изменяя основную бизнес-логику оценки компетенций в AssessmentService.
+**Что даёт:** взаимодействие с нейронной сетью описано через отдельный интерфейс AIClient. Сейчас используется тестовая реализация MockAIClient, но в дальнейшем можно добавить реализацию для обращения к настоящей нейронной сети. При этом основную бизнес-логику AssessmentService изменять не потребуется.
 
 ### 5.6 LSP — принцип подстановки Барбары Лисков
 
-**Где:** `internal/integration/mock.go`.
+**Где:** `integration/MockAIClient.java`.
 
 ```
-type MockAIService struct{}
+@Component
+public class MockAIClient implements AIClient {
 
-func (s *MockAIService) Analyze(
-    ctx context.Context,
-    transcript string,
-    model domain.CompetencyModel,
-) (*domain.AssessmentResult, error) {
-    return &domain.AssessmentResult{
-        Protocol: "Протокол встречи",
-        IPR:      "Индивидуальный план развития",
-    }, nil
-}
-```
-
-**Что даёт:** взаимодействие с нейронной сетью вынесено в отдельный интерфейс. При необходимости заменить используемую модель искусственного интеллекта или изменить способ обращения к ней можно добавить новую реализацию AIService, не изменяя основную бизнес-логику оценки компетенций в AssessmentService.
-
-### 5.7 ISP — принцип разделения интерфейсов
-
-**Где:** `internal/ports/interfaces.go`.
-
-```
-type UserService interface {
-    GetEmployee(ctx context.Context, id string) (*domain.Employee, error)
-}
-
-type DionService interface {
-    GetTranscript(ctx context.Context, meetingURL string) (string, error)
-}
-
-type AIService interface {
-    Analyze(
-        ctx context.Context,
-        transcript string,
-        model domain.CompetencyModel,
-    ) (*domain.AssessmentResult, error)
-}
-
-type AssessmentRepository interface {
-    GetModel(ctx context.Context, id string) (*domain.CompetencyModel, error)
-    CreateAssessment(
-        ctx context.Context,
-        request domain.AssessmentRequest,
-        result *domain.AssessmentResult,
-    ) (*domain.Assessment, error)
-}
-```
-
-**Что даёт:** взаимодействие с пользователями, сервисом DION, нейронной сетью и базой данных разделено на отдельные интерфейсы. Каждый компонент зависит только от необходимых ему операций, а не от единого большого интерфейса со всеми методами приложения.
-
-### 5.8 DIP — принцип инверсии зависимостей
-
-**Где:** `internal/service/assessment.go`.
-
-```
-type AssessmentService struct {
-    userService UserService
-    dionService DionService
-    aiService   AIService
-    repository  AssessmentRepository
-}
-
-func NewAssessmentService(
-    userService UserService,
-    dionService DionService,
-    aiService AIService,
-    repository AssessmentRepository,
-) *AssessmentService {
-    return &AssessmentService{
-        userService: userService,
-        dionService: dionService,
-        aiService:   aiService,
-        repository:  repository,
+    @Override
+    public AssessmentResult analyze(
+            String transcript,
+            CompetencyModel competencyModel
+    ) {
+        return new AssessmentResult(
+                "Протокол встречи",
+                List.of("Анализирует требования", "Взаимодействует с командой"),
+                List.of("Необходимо развивать коммуникацию"),
+                List.of(),
+                "Пройти обучение по управлению требованиями"
+        );
     }
 }
 ```
 
-**Что даёт:** бизнес-логика оценки компетенций зависит от интерфейсов, а не от конкретных реализаций хранения данных и взаимодействия с внешними системами. Необходимые зависимости передаются сервису через конструктор. Это позволяет заменять реализации без изменения основной логики приложения и упрощает написание модульных тестов.
+**Что даёт:** MockAIClient реализует контракт интерфейса AIClient и может использоваться вместо любой другой реализации этого интерфейса. В дальнейшем тестовую реализацию можно заменить компонентом, который обращается к реальной нейронной сети. При этом вызывающий код продолжит использовать тот же метод analyze().
+
+### 5.7 ISP — принцип разделения интерфейсов
+
+**Где:** `integration/UserServiceClient.java`, `integration/DionClient.java`, `integration/AIClient.java`.
+
+```
+public interface UserServiceClient {
+    Employee getEmployeeById(Long id);
+    Employee getEmployeeByEmail(String email);
+}
+
+public interface DionClient {
+    String getTranscript(String meetingUrl);
+}
+
+public interface AIClient {
+    AssessmentResult analyze(
+            String transcript,
+            CompetencyModel competencyModel
+    );
+}
+```
+
+**Что даёт:** взаимодействие с внешними системами разделено на отдельные интерфейсы. Получение информации о сотрудниках, загрузка расшифровки встречи и анализ текста выполняются разными компонентами. Благодаря этому каждый компонент использует только необходимые ему операции и не зависит от методов других интеграций.
+
+### 5.8 DIP — принцип инверсии зависимостей
+
+**Где:** `service/AssessmentService.java`.
+
+```
+public AssessmentService(
+        UserServiceClient userServiceClient,
+        DionClient dionClient,
+        AIClient aiClient,
+        AssessmentRepository assessmentRepository,
+        GradeValidator gradeValidator
+) {
+    this.userServiceClient = userServiceClient;
+    this.dionClient = dionClient;
+    this.aiClient = aiClient;
+    this.assessmentRepository = assessmentRepository;
+    this.gradeValidator = gradeValidator;
+}
+```
+
+**Что даёт:** бизнес-логика оценки компетенций зависит от абстракций — интерфейсов интеграций и хранилища, а не от конкретных реализаций. Зависимости передаются через конструктор, а Spring выполняет их внедрение. Это позволяет заменять моковые компоненты реальными реализациями без изменения основного алгоритма оценки и упрощает тестирование.
 
 ---
 
@@ -398,13 +383,13 @@ func NewAssessmentService(
 
 **Применимость в проекте:** Перед разработкой системы были определены её основные компоненты, взаимодействие между ними, внешние интеграции и структура баз данных. Архитектура была спроектирована с использованием нотации C4, что позволило заранее определить границы сервисов и их ответственность.
 
-**Заключение:** применяем частично, поскольку предварительное проектирование необходимо для определения архитектуры системы, однако окончательные технические решения могут уточняться в процессе реализации и тестирования.
+**Заключение:** применяем частично, поскольку предварительное проектирование необходимо для определения архитектуры системы, но не все детали целесообразно фиксировать до начала реализации.
 
 ### 6.2 SoC — разделение ответственности
 
 **Что это:** SoC (Separation of Concerns) — принцип проектирования, согласно которому различные задачи системы должны выполняться отдельными компонентами, каждый из которых отвечает за определённую область функциональности.
 
-**Применимость в проекте:** В системе функциональность разделена между User Service и Analysis Service. Внутри Analysis Service отдельно выделены компоненты для оценки компетенций, формирования аналитики и управления моделями компетенций. Контроллеры отвечают за обработку запросов, сервисы — за бизнес-логику, репозитории — за работу с базой данных.
+**Применимость в проекте:** В системе разделены обязанности между User Service и Analysis Service. Внутри Analysis Service контроллеры обрабатывают запросы, сервисы реализуют бизнес-логику, репозитории отвечают за хранение данных, а отдельные компоненты обеспечивают взаимодействие с DION и нейронной сетью.
 
 **Заключение:** применяем, поскольку разделение ответственности упрощает сопровождение системы, позволяет независимо изменять отдельные компоненты и снижает связанность между ними.
 
@@ -412,7 +397,7 @@ func NewAssessmentService(
 
 **Что это:** MVP (Minimum Viable Product) — минимальная версия продукта, которая содержит основные функции, необходимые для решения целевой задачи, и позволяет проверить востребованность и работоспособность предлагаемого решения.
 
-**Применимость в проекте:** В рамках проекта в первую очередь реализуются основные пользовательские сценарии: создание оценки сотрудника, получение расшифровки встречи из DION, анализ компетенций с помощью нейронной сети, формирование протокола встречи и индивидуального плана развития. Дополнительные возможности, не являющиеся обязательными для основного процесса, могут быть реализованы на следующих этапах.
+**Применимость в проекте:** На первом этапе реализован основной сценарий системы: получение данных о сотрудниках, проверка возможности проведения оценки, получение расшифровки встречи, анализ компетенций и сохранение результата. Для проверки работоспособности используются моковые реализации внешних интеграций.
 
 **Заключение:** применяем, поскольку реализация минимально необходимого набора функций позволяет проверить работоспособность основного процесса оценки компетенций без предварительной разработки всех возможных дополнительных возможностей системы.
 
@@ -420,6 +405,6 @@ func NewAssessmentService(
 
 **Что это:** PoC (Proof of Concept) — проверка технической реализуемости идеи или отдельного решения до его полноценной разработки. Цель подхода — убедиться, что выбранные технологии и интеграции позволяют получить ожидаемый результат.
 
-**Применимость в проекте:** В рамках проекта подход PoC применим для проверки возможности получения расшифровки встречи из DION, передачи текста в нейронную сеть и получения структурированного результата оценки компетенций. Такая проверка позволяет заранее выявить ограничения внешних интеграций и используемой модели искусственного интеллекта.
+**Применимость в проекте:** В проекте необходимо проверить техническую возможность получения расшифровки встречи из DION, передачи текста нейронной сети и формирования структурированного результата оценки компетенций. На текущем этапе эти операции демонстрируются с помощью моковых компонентов, поэтому полноценная проверка реальных внешних интеграций ещё не выполнена.
 
-**Заключение:** применяем, поскольку работоспособность интеграций с DION и нейронной сетью является важной предпосылкой реализации основного функционала системы. Предварительная проверка этих решений позволяет снизить технические риски на этапе разработки.
+**Заключение:** применяем частично, поскольку предварительная проверка технической реализуемости интеграций необходима для снижения рисков дальнейшей разработки.
